@@ -49,39 +49,64 @@ tab_add, tab_day, tab_range = st.tabs(["Add hours", "One day", "Date range"])
 
 # ---------- add ----------
 with tab_add:
-    with st.form("add", clear_on_submit=True):
-        work_date = st.date_input("Date", value=today())
+    if "flash" in st.session_state:
+        st.success(st.session_state.pop("flash"))
+
+    work_date = st.date_input("Date", value=today(), key="add_date")
+    existing = load(
+        f"select hours_rvh, hours_tandoori, total_hours from {TABLE} where work_date = :d",
+        d=work_date,
+    )
+    has_entry = not existing.empty
+    cur_rvh = float(existing["hours_rvh"][0]) if has_entry else 0.0
+    cur_tan = float(existing["hours_tandoori"][0]) if has_entry else 0.0
+    cur_total = float(existing["total_hours"][0]) if has_entry else 0.0
+
+    if has_entry:
+        st.info(f"{work_date:%A} {work_date} already has an entry. Change either value and click Update.")
+    else:
+        st.caption(f"No entry yet for {work_date:%A} {work_date}.")
+
+    with st.form("add"):
         c1, c2 = st.columns(2)
-        h_rvh = c1.number_input("RVH hours", min_value=0.0, max_value=24.0, step=0.25, format="%.2f")
-        h_tan = c2.number_input("Tandoori hours", min_value=0.0, max_value=24.0, step=0.25, format="%.2f")
-        if st.form_submit_button("Save hours"):
-            if h_rvh + h_tan > 24:
-                st.error("RVH and Tandoori together are more than 24 hours. Check the numbers.")
-            else:
-                try:
-                    with conn.session as s:
-                        previous = s.execute(
-                            text(f"select total_hours from {TABLE} where work_date = :d"),
-                            {"d": work_date},
-                        ).scalar()
-                        s.execute(
-                            text(
-                                f"insert into {TABLE} (work_date, hours_rvh, hours_tandoori) "
-                                "values (:d, :a, :b) on conflict (work_date) do update set "
-                                "hours_rvh = excluded.hours_rvh, hours_tandoori = excluded.hours_tandoori"
-                            ),
-                            {"d": work_date, "a": h_rvh, "b": h_tan},
-                        )
-                        s.commit()
-                    total = h_rvh + h_tan
-                    if previous is None:
-                        st.success(f"Saved {total:g} hours for {work_date:%A} {work_date}.")
-                    else:
-                        st.success(
-                            f"Updated {work_date:%A} {work_date}: {float(previous):g} hours changed to {total:g} hours."
-                        )
-                except IntegrityError:
-                    st.error("Could not save. Check that the hours are valid.")
+        h_rvh = c1.number_input(
+            "RVH hours", min_value=0.0, max_value=24.0, step=0.25, format="%.2f",
+            value=cur_rvh, key=f"rvh_{work_date}_{cur_rvh}",
+        )
+        h_tan = c2.number_input(
+            "Tandoori hours", min_value=0.0, max_value=24.0, step=0.25, format="%.2f",
+            value=cur_tan, key=f"tan_{work_date}_{cur_tan}",
+        )
+        submitted = st.form_submit_button("Update hours" if has_entry else "Save hours")
+
+    if submitted:
+        if h_rvh + h_tan > 24:
+            st.error("RVH and Tandoori together are more than 24 hours. Check the numbers.")
+        else:
+            try:
+                with conn.session as s:
+                    s.execute(
+                        text(
+                            f"insert into {TABLE} (work_date, hours_rvh, hours_tandoori) "
+                            "values (:d, :a, :b) on conflict (work_date) do update set "
+                            "hours_rvh = excluded.hours_rvh, hours_tandoori = excluded.hours_tandoori"
+                        ),
+                        {"d": work_date, "a": h_rvh, "b": h_tan},
+                    )
+                    s.commit()
+                total = h_rvh + h_tan
+                if has_entry:
+                    st.session_state["flash"] = (
+                        f"Updated {work_date:%A} {work_date}: RVH {h_rvh:g} h, Tandoori {h_tan:g} h "
+                        f"(total {total:g} h, was {cur_total:g} h)."
+                    )
+                else:
+                    st.session_state["flash"] = (
+                        f"Saved {work_date:%A} {work_date}: RVH {h_rvh:g} h, Tandoori {h_tan:g} h (total {total:g} h)."
+                    )
+                st.rerun()
+            except IntegrityError:
+                st.error("Could not save. Check that the hours are valid.")
 
     st.subheader("Latest entries")
     latest = load(
