@@ -1,4 +1,4 @@
--- Run once in Supabase: SQL Editor -> New query -> paste -> Run
+
 create table if not exists public.my_work_hours (
   work_date      date primary key default current_date,
   hours_rvh      numeric(4,2) not null default 0 check (hours_rvh between 0 and 24),
