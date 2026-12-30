@@ -72,7 +72,7 @@ The full setup script is in [`setup.sql`](setup.sql). Row Level Security is swit
 3. **Create the secrets file.** Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in your values:
 
    ```toml
-   APP_PASSWORD = "a-long-password-for-the-app"
+   APP_PASSWORD = "a-long-password"
 
    [connections.supabase]
    dialect  = "postgresql"
@@ -81,7 +81,7 @@ The full setup script is in [`setup.sql`](setup.sql). Row Level Security is swit
    port     = 5432
    database = "postgres"
    username = "postgres.YOUR_PROJECT_REF"
-   password = "YOUR_DATABASE_PASSWORD"
+   password = "PASSWORD"
    ```
 
 4. **Install and run:**
@@ -117,4 +117,4 @@ The full setup script is in [`setup.sql`](setup.sql). Row Level Security is swit
 
 ## Author
 
-Rabinson, data scientist.
+Rabinson, Data Scientist/Engineer
