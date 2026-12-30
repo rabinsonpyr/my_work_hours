@@ -2,7 +2,7 @@
 
 A small web app for recording daily work hours and seeing them as totals and charts. Hours are entered through a password-protected Streamlit page and stored in a cloud PostgreSQL database on Supabase.
 
-**Live demo:** https://my-work-hours.streamlit.app/ (the demo asks for a password)_
+**Live demo:** https://my-work-hours.streamlit.app/ (the demo asks for a password)
 
  <img width="1408" height="680" alt="December_Bar" src="https://github.com/user-attachments/assets/060119f7-febd-4d87-9b54-2711104e339f" />
  -->
